@@ -197,7 +197,7 @@ impl PrimitiveString {
             ));
         }
 
-        let result = string.value.parse::<f64>().is_ok();
+        let result = number_text(&string.value).parse::<f64>().is_ok();
 
         Ok(PrimitiveBoolean::get_literal(result, interval))
     }
@@ -220,7 +220,7 @@ impl PrimitiveString {
             ));
         }
 
-        let result = string.value.parse::<i64>().is_ok();
+        let result = number_text(&string.value).parse::<i64>().is_ok();
 
         Ok(PrimitiveBoolean::get_literal(result, interval))
     }
@@ -243,7 +243,7 @@ impl PrimitiveString {
             ));
         }
 
-        let result = string.value.parse::<f64>();
+        let result = number_text(&string.value).parse::<f64>();
 
         match result {
             Ok(_float) if string.value.find('.').is_some() => {
@@ -1057,7 +1057,7 @@ impl PrimitiveString {
             ));
         }
 
-        let result = string.value.len();
+        let result = string.value.chars().count();
 
         Ok(PrimitiveInt::get_literal(result as i64, interval))
     }
@@ -1572,7 +1572,7 @@ impl PrimitiveString {
         _msg_data: &mut MessageData,
         _sender: &Option<mpsc::Sender<MSG>>,
     ) -> Result<Literal, ErrorInfo> {
-        if let Ok(int) = string.value.parse::<i64>() {
+        if let Ok(int) = number_text(&string.value).parse::<i64>() {
             let mut primitive = PrimitiveInt::new(int);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -1586,7 +1586,7 @@ impl PrimitiveString {
 
             return Ok(literal);
         }
-        if let Ok(float) = string.value.parse::<f64>() {
+        if let Ok(float) = number_text(&string.value).parse::<f64>() {
             let mut primitive = PrimitiveFloat::new(float);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -1616,7 +1616,7 @@ impl PrimitiveString {
         _msg_data: &mut MessageData,
         _sender: &Option<mpsc::Sender<MSG>>,
     ) -> Result<Literal, ErrorInfo> {
-        if let Ok(int) = string.value.parse::<i64>() {
+        if let Ok(int) = number_text(&string.value).parse::<i64>() {
             let mut primitive = PrimitiveInt::new(int);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -1631,7 +1631,7 @@ impl PrimitiveString {
             return Ok(literal);
         }
 
-        if let Ok(float) = string.value.parse::<f64>() {
+        if let Ok(float) = number_text(&string.value).parse::<f64>() {
             let mut primitive = PrimitiveFloat::new(float);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -1661,7 +1661,7 @@ impl PrimitiveString {
         _msg_data: &mut MessageData,
         _sender: &Option<mpsc::Sender<MSG>>,
     ) -> Result<Literal, ErrorInfo> {
-        if let Ok(int) = string.value.parse::<i64>() {
+        if let Ok(int) = number_text(&string.value).parse::<i64>() {
             let mut primitive = PrimitiveInt::new(int);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -1675,7 +1675,7 @@ impl PrimitiveString {
 
             return Ok(literal);
         }
-        if let Ok(float) = string.value.parse::<f64>() {
+        if let Ok(float) = number_text(&string.value).parse::<f64>() {
             let mut primitive = PrimitiveFloat::new(float);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -1705,7 +1705,7 @@ impl PrimitiveString {
         _msg_data: &mut MessageData,
         _sender: &Option<mpsc::Sender<MSG>>,
     ) -> Result<Literal, ErrorInfo> {
-        if let Ok(int) = string.value.parse::<i64>() {
+        if let Ok(int) = number_text(&string.value).parse::<i64>() {
             let mut primitive = PrimitiveInt::new(int);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -1719,7 +1719,7 @@ impl PrimitiveString {
 
             return Ok(literal);
         }
-        if let Ok(float) = string.value.parse::<f64>() {
+        if let Ok(float) = number_text(&string.value).parse::<f64>() {
             let mut primitive = PrimitiveFloat::new(float);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -1749,7 +1749,7 @@ impl PrimitiveString {
         _msg_data: &mut MessageData,
         _sender: &Option<mpsc::Sender<MSG>>,
     ) -> Result<Literal, ErrorInfo> {
-        if let Ok(int) = string.value.parse::<i64>() {
+        if let Ok(int) = number_text(&string.value).parse::<i64>() {
             let mut primitive = PrimitiveInt::new(int);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -1763,7 +1763,7 @@ impl PrimitiveString {
 
             return Ok(literal);
         }
-        if let Ok(float) = string.value.parse::<f64>() {
+        if let Ok(float) = number_text(&string.value).parse::<f64>() {
             let mut primitive = PrimitiveFloat::new(float);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -1793,7 +1793,7 @@ impl PrimitiveString {
         _msg_data: &mut MessageData,
         _sender: &Option<mpsc::Sender<MSG>>,
     ) -> Result<Literal, ErrorInfo> {
-        if let Ok(int) = string.value.parse::<i64>() {
+        if let Ok(int) = number_text(&string.value).parse::<i64>() {
             let mut primitive = PrimitiveInt::new(int);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -1807,7 +1807,7 @@ impl PrimitiveString {
 
             return Ok(literal);
         }
-        if let Ok(float) = string.value.parse::<f64>() {
+        if let Ok(float) = number_text(&string.value).parse::<f64>() {
             let mut primitive = PrimitiveFloat::new(float);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -1837,7 +1837,7 @@ impl PrimitiveString {
         _msg_data: &mut MessageData,
         _sender: &Option<mpsc::Sender<MSG>>,
     ) -> Result<Literal, ErrorInfo> {
-        if let Ok(int) = string.value.parse::<i64>() {
+        if let Ok(int) = number_text(&string.value).parse::<i64>() {
             let mut primitive = PrimitiveInt::new(int);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -1851,7 +1851,7 @@ impl PrimitiveString {
 
             return Ok(literal);
         }
-        if let Ok(float) = string.value.parse::<f64>() {
+        if let Ok(float) = number_text(&string.value).parse::<f64>() {
             let mut primitive = PrimitiveFloat::new(float);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -1881,7 +1881,7 @@ impl PrimitiveString {
         _msg_data: &mut MessageData,
         _sender: &Option<mpsc::Sender<MSG>>,
     ) -> Result<Literal, ErrorInfo> {
-        if let Ok(int) = string.value.parse::<i64>() {
+        if let Ok(int) = number_text(&string.value).parse::<i64>() {
             let mut primitive = PrimitiveInt::new(int);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -1895,7 +1895,7 @@ impl PrimitiveString {
 
             return Ok(literal);
         }
-        if let Ok(float) = string.value.parse::<f64>() {
+        if let Ok(float) = number_text(&string.value).parse::<f64>() {
             let mut primitive = PrimitiveFloat::new(float);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -1925,7 +1925,7 @@ impl PrimitiveString {
         _msg_data: &mut MessageData,
         _sender: &Option<mpsc::Sender<MSG>>,
     ) -> Result<Literal, ErrorInfo> {
-        if let Ok(int) = string.value.parse::<i64>() {
+        if let Ok(int) = number_text(&string.value).parse::<i64>() {
             let mut primitive = PrimitiveInt::new(int);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -1939,7 +1939,7 @@ impl PrimitiveString {
 
             return Ok(literal);
         }
-        if let Ok(float) = string.value.parse::<f64>() {
+        if let Ok(float) = number_text(&string.value).parse::<f64>() {
             let mut primitive = PrimitiveFloat::new(float);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -1969,7 +1969,7 @@ impl PrimitiveString {
         _msg_data: &mut MessageData,
         _sender: &Option<mpsc::Sender<MSG>>,
     ) -> Result<Literal, ErrorInfo> {
-        if let Ok(int) = string.value.parse::<i64>() {
+        if let Ok(int) = number_text(&string.value).parse::<i64>() {
             let mut primitive = PrimitiveInt::new(int);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -1983,7 +1983,7 @@ impl PrimitiveString {
 
             return Ok(literal);
         }
-        if let Ok(float) = string.value.parse::<f64>() {
+        if let Ok(float) = number_text(&string.value).parse::<f64>() {
             let mut primitive = PrimitiveFloat::new(float);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -2013,7 +2013,7 @@ impl PrimitiveString {
         _msg_data: &mut MessageData,
         _sender: &Option<mpsc::Sender<MSG>>,
     ) -> Result<Literal, ErrorInfo> {
-        if let Ok(int) = string.value.parse::<i64>() {
+        if let Ok(int) = number_text(&string.value).parse::<i64>() {
             let mut primitive = PrimitiveInt::new(int);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -2027,7 +2027,7 @@ impl PrimitiveString {
 
             return Ok(literal);
         }
-        if let Ok(float) = string.value.parse::<f64>() {
+        if let Ok(float) = number_text(&string.value).parse::<f64>() {
             let mut primitive = PrimitiveFloat::new(float);
 
             let (literal, _right) = primitive.do_exec_sync(
@@ -2088,7 +2088,7 @@ impl Primitive for PrimitiveString {
             return match (get_integer(&self.value), get_integer(&rhs.value)) {
                 (Ok(Integer::Int(lhs)), Ok(Integer::Float(rhs))) => (lhs as f64) == rhs,
                 (Ok(Integer::Float(lhs)), Ok(Integer::Int(rhs))) => lhs == (rhs as f64),
-                _ => self.value == rhs.value,
+                _ => text_key(&self.value) == text_key(&rhs.value),
             };
         }
 

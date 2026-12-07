@@ -1,5 +1,6 @@
 // use crate::error_format::ErrorInfo;
 use crate::data::Literal;
+use crate::data::primitive::tools::eq_ignore_case;
 use crate::data::primitive::{PrimitiveArray, PrimitiveObject, PrimitiveString};
 
 fn get_accept(lit: &Literal) -> Option<&Literal> {
@@ -25,7 +26,7 @@ fn contains(array_lit: &Literal, key: &Literal) -> bool {
         (Some(array), Some(string)) => {
             for elem in array.value.iter() {
                 match elem.primitive.as_any().downcast_ref::<PrimitiveString>() {
-                    Some(val) if val.value.eq_ignore_ascii_case(&string.value) => return true,
+                    Some(val) if eq_ignore_case(&val.value, &string.value) => return true,
                     _ => continue,
                 }
             }

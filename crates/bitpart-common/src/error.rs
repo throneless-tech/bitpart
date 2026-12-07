@@ -52,6 +52,8 @@ pub enum BitpartErrorKind {
     Io(#[from] io::Error),
     #[error("Directory error: `{0}`")]
     Directory(String),
+    #[error("TLS error: `{0}`")]
+    Tls(String),
     #[error("Figment error: `{0}`")]
     Figment(#[from] figment::Error),
     #[error("Channel Receive error: `{0}`")]

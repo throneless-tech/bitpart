@@ -21,6 +21,7 @@ pub mod db;
 mod limits;
 mod metrics;
 mod socket;
+mod tls;
 mod utils;
 
 use axum::{
@@ -92,6 +93,21 @@ struct Cli {
     #[arg(short, long)]
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     opentelemetry: bool,
+
+    /// PEM certificate chain to serve the API over TLS (needs --tls-key)
+    #[arg(long)]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    tls_cert: Option<String>,
+
+    /// PEM private key for --tls-cert
+    #[arg(long)]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    tls_key: Option<String>,
+
+    /// PEM CA certificates; when set, clients must present a certificate signed by one of them
+    #[arg(long)]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    tls_client_ca: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -114,6 +130,15 @@ struct Config {
     /// Enable Opentelemetry
     #[serde(default)]
     opentelemetry: bool,
+
+    /// PEM certificate chain to serve the API over TLS
+    tls_cert: Option<String>,
+
+    /// PEM private key for tls_cert
+    tls_key: Option<String>,
+
+    /// PEM CA certificates that client certificates must be signed by
+    tls_client_ca: Option<String>,
 }
 
 /// Placeholder rendered in `Debug` output in place of sensitive values.
@@ -128,6 +153,9 @@ impl std::fmt::Debug for Cli {
             .field("database", &self.database)
             .field("key", &self.key.as_ref().map(|_| REDACTED))
             .field("opentelemetry", &self.opentelemetry)
+            .field("tls_cert", &self.tls_cert)
+            .field("tls_key", &self.tls_key)
+            .field("tls_client_ca", &self.tls_client_ca)
             .finish()
     }
 }
@@ -141,6 +169,9 @@ impl std::fmt::Debug for Config {
             .field("database", &self.database)
             .field("key", &REDACTED)
             .field("opentelemetry", &self.opentelemetry)
+            .field("tls_cert", &self.tls_cert)
+            .field("tls_key", &self.tls_key)
+            .field("tls_client_ca", &self.tls_client_ca)
             .finish()
     }
 }
@@ -335,6 +366,20 @@ async fn main() -> Result<()> {
         .merge(Serialized::defaults(Cli::parse()))
         .extract()?;
 
+    let tls_files = tls::TlsFiles::from_settings(
+        server.tls_cert.as_deref(),
+        server.tls_key.as_deref(),
+        server.tls_client_ca.as_deref(),
+    )?;
+    let bind_addr = server.bind.parse::<SocketAddr>().ok();
+    if tls_files.is_some() && bind_addr.is_none() {
+        return Err(BitpartErrorKind::Tls(
+            "TLS needs an IP address and port to bind to, not a Unix socket".to_owned(),
+        )
+        .into());
+    }
+    let tls_config = tls_files.as_ref().map(|f| f.rustls_config()).transpose()?;
+
     let debug_logging =
         server.verbose.log_level_filter().as_trace() >= tracing::level_filters::LevelFilter::DEBUG;
     let metrics_registry = metrics::MetricsRegistry::new();
@@ -410,6 +455,10 @@ async fn main() -> Result<()> {
 
     println!("Server is running 🤖");
 
+    if let (Some(files), Some(config)) = (tls_files, tls_config.clone()) {
+        tokio::spawn(files.watch(config, tls::RELOAD_INTERVAL, token.clone()));
+    }
+
     {
         let tracker = tracker.clone();
         tokio::spawn(async move {
@@ -421,7 +470,21 @@ async fn main() -> Result<()> {
         });
     }
 
-    if let Ok(addr) = server.bind.parse::<SocketAddr>() {
+    if let (Some(addr), Some(config)) = (bind_addr, tls_config) {
+        let handle = axum_server::Handle::new();
+        {
+            let handle = handle.clone();
+            tokio::spawn(async move {
+                tracker.wait().await;
+                handle.graceful_shutdown(None);
+            });
+        }
+        info!("Serving the API over TLS on {addr}");
+        axum_server::bind_rustls(addr, config)
+            .handle(handle)
+            .serve(app.into_make_service_with_connect_info::<SocketAddr>())
+            .await?;
+    } else if let Some(addr) = bind_addr {
         let listener = tokio::net::TcpListener::bind(addr)
             .await
             .expect("Unable to bind to address");
