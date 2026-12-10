@@ -1,3 +1,13 @@
+## 2.1.0 (2026-12-10)
+
+### Feat
+
+- Add TLS support to management socket, fix some bugs around RTL support.
+
+### Fix
+
+- Handle a 'going away' status on websocket closure.
+
 ## 2.0.2 (2026-11-13)
 
 ### Fix
