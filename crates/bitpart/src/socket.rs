@@ -21,14 +21,14 @@ use axum::{
     response::IntoResponse,
 };
 use bitpart_common::{
-    error::{BitpartError, BitpartErrorKind, Result},
+    error::{BitpartError, Result},
     socket::{Response, SocketMessage},
 };
 use opentelemetry::propagation::{Extractor, TextMapPropagator};
 use opentelemetry_sdk::propagation::TraceContextPropagator;
 use serde::Serialize;
 use std::net::SocketAddr;
-use tracing::{Instrument, debug, error};
+use tracing::{Instrument, debug, error, warn};
 use tracing_opentelemetry::OpenTelemetrySpanExt;
 
 use crate::api;
@@ -168,14 +168,17 @@ async fn process_message(
                     ">>> {} sent close with code {} and reason `{}`",
                     who, cf.code, cf.reason
                 );
-                match cf.code {
-                    1000 => Ok(None), // 1000 is code for "Normal"
-                    _ => Err(BitpartErrorKind::WebsocketClose.into()),
+                // 1000 normal closure, 1001 going away
+                if !matches!(cf.code, 1000 | 1001) {
+                    warn!(
+                        "{who} closed the websocket with code {} `{}`",
+                        cf.code, cf.reason
+                    );
                 }
             } else {
-                debug!(">>> {who} somehow sent close message without CloseFrame");
-                Err(BitpartErrorKind::WebsocketClose.into())
+                debug!(">>> {who} sent close without a code");
             }
+            Ok(None)
         }
 
         Message::Pong(v) => {
