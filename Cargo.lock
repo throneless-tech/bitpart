@@ -161,6 +161,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
 
 [[package]]
+name = "arc-swap"
+version = "1.9.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "84a22b5d51209f6de83d37a0b33d320acb8da88823e42a94c075140708f032a5"
+dependencies = [
+ "rustversion",
+]
+
+[[package]]
 name = "argon2"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -348,6 +357,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "axum-server"
+version = "0.9.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3766086d344b8f8d2a9cf6fb211b581de5b160e052d7bc75a92e58cc41909054"
+dependencies = [
+ "arc-swap",
+ "bytes",
+ "either",
+ "fs-err",
+ "http 1.5.0",
+ "http-body 1.1.0",
+ "hyper 1.12.0",
+ "hyper-util",
+ "pin-project-lite",
+ "rustls 0.23.46",
+ "rustls-pki-types",
+ "socket2 0.6.5",
+ "tokio",
+ "tokio-rustls 0.26.6",
+ "tower-service",
+]
+
+[[package]]
 name = "axum-test"
 version = "17.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -460,6 +492,7 @@ dependencies = [
  "async-recursion",
  "async-trait",
  "axum",
+ "axum-server",
  "axum-test",
  "base64 0.22.1",
  "bincode",
@@ -482,14 +515,17 @@ dependencies = [
  "presage",
  "presage-store-bitpart",
  "rand 0.8.8",
+ "rcgen 0.13.2",
  "regex",
  "rusqlite",
+ "rustls 0.23.46",
  "serde",
  "serde_json",
  "subtle",
  "tempfile",
  "thiserror 1.0.69",
  "tokio",
+ "tokio-tungstenite 0.26.2",
  "tokio-util",
  "tracing",
  "tracing-log",
@@ -511,6 +547,7 @@ dependencies = [
  "futures-util",
  "http 1.5.0",
  "qr2term",
+ "rustls 0.23.46",
  "serde",
  "serde_json",
  "similar",
@@ -522,6 +559,7 @@ dependencies = [
  "unescaper",
  "url",
  "uuid",
+ "webpki-roots 1.0.11",
 ]
 
 [[package]]
@@ -542,6 +580,8 @@ dependencies = [
  "prost 0.14.4",
  "rusqlite",
  "rusqlite_migration",
+ "rustls 0.23.46",
+ "rustls-pki-types",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -572,7 +612,7 @@ dependencies = [
  "phf 0.10.1",
  "quickxml_to_serde",
  "rand 0.8.8",
- "rcgen",
+ "rcgen 0.12.1",
  "regex",
  "reqwest 0.11.27",
  "rsa",
@@ -586,6 +626,7 @@ dependencies = [
  "tokio",
  "tracing",
  "typetag",
+ "unicode-normalization",
  "url",
  "urlencoding",
  "uuid",
@@ -1552,6 +1593,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
 dependencies = [
  "percent-encoding",
+]
+
+[[package]]
+name = "fs-err"
+version = "3.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b5c95b673b8f6f7235229ae11c5642d81b04c2e64c1e2fb417bc0cf73ca45f29"
+dependencies = [
+ "autocfg",
+ "tokio",
 ]
 
 [[package]]
@@ -4129,6 +4180,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "rcgen"
+version = "0.13.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "75e669e5202259b5314d1ea5397316ad400819437857b90861765f24c4cf80a2"
+dependencies = [
+ "pem 3.0.6",
+ "ring 0.17.14",
+ "rustls-pki-types",
+ "time",
+ "yasna",
+]
+
+[[package]]
 name = "redox_syscall"
 version = "0.5.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5798,6 +5862,15 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+
+[[package]]
+name = "unicode-normalization"
+version = "0.1.26"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d"
+dependencies = [
+ "tinyvec",
+]
 
 [[package]]
 name = "unicode-xid"

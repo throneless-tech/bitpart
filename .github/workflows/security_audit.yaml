@@ -1,0 +1,39 @@
+name: Security audit
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    name: Audit dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        with:
+          tool: cargo-audit
+      - run: cargo audit --json > audit.json || true
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          ALERT_ASSIGNEES: ${{ vars.ALERT_ASSIGNEES }}
+        with:
+          script: |
+            const fs = require("fs");
+            const report = JSON.parse(fs.readFileSync("audit.json", "utf8"));
+            const vulns = report.vulnerabilities?.list ?? [];
+            const rows = vulns.map(({ advisory, package: pkg, versions }) =>
+              `| [${advisory.id}](https://rustsec.org/advisories/${advisory.id}) | ${pkg.name} ${pkg.version} | ${advisory.title} | ${versions?.patched?.join(", ") || "none"} |`);
+            const body = rows.length
+              ? ["`cargo audit` found vulnerable dependencies in `Cargo.lock`.", "", "| Advisory | Crate | Issue | Fixed in |", "|---|---|---|---|", ...rows].join("\n")
+              : "";
+            await require("./.github/scripts/alert-issue.js")({ github, context, core }, {
+              label: "security-audit",
+              title: `Security audit: ${rows.length} vulnerable ${rows.length === 1 ? "dependency" : "dependencies"}`,
+              body,
+            });

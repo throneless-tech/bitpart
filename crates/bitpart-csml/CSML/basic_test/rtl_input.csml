@@ -1,0 +1,30 @@
+start:
+    goto end
+
+menu_choice:
+    if (event == 1) {
+        say "one"
+    } else {
+        say "other"
+    }
+    goto end
+
+keyword:
+    if (event.to_lowercase() == "حذف") {
+        say "delete"
+    } else {
+        say "other"
+    }
+    goto end
+
+case_insensitive:
+    if (event.to_lowercase() == "menú") {
+        say "menu"
+    } else {
+        say "other"
+    }
+    goto end
+
+length:
+    say event.length()
+    goto end

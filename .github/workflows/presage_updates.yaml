@@ -1,0 +1,53 @@
+name: Presage updates
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    name: Check for presage updates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          ALERT_ASSIGNEES: ${{ vars.ALERT_ASSIGNEES }}
+        with:
+          script: |
+            const fs = require("fs");
+            const manifest = fs.readFileSync("crates/bitpart/Cargo.toml", "utf8");
+            const rev = manifest.match(/presage\s*=\s*\{[^}]*rev\s*=\s*"([0-9a-f]+)"/)[1];
+            const owner = "whisperfish", repo = "presage";
+            const { data: cmp } = await github.rest.repos.compareCommits({ owner, repo, base: rev, head: "main" });
+            const commits = cmp.commits;
+
+            // a libsignal bump is the change most likely to matter: Signal
+            // stops accepting old clients after protocol changes
+            const files = cmp.files ?? [];
+            const signal = files.some((f) => f.filename.endsWith("Cargo.toml") && /libsignal/.test(f.patch ?? ""));
+            const important = commits.filter((c) => /libsignal|security|breaking|deprecat|cve/i.test(c.commit.message));
+
+            const line = (c) => `- [\`${c.sha.slice(0, 7)}\`](${c.html_url}) ${c.commit.message.split("\n")[0]}`;
+            const body = commits.length
+              ? [
+                  `Bitpart pins presage at [\`${rev.slice(0, 7)}\`](https://github.com/${owner}/${repo}/commit/${rev}); \`main\` is ${commits.length} commits ahead ([compare](${cmp.html_url})).`,
+                  "",
+                  signal ? "**libsignal dependencies changed.** Bitpart may stop working with Signal until it updates." : "libsignal dependencies are unchanged.",
+                  "",
+                  ...(important.length ? ["### Likely important", ...important.map(line), ""] : []),
+                  "### All new commits",
+                  ...commits.slice(-50).reverse().map(line),
+                ].join("\n")
+              : "";
+            await require("./.github/scripts/alert-issue.js")({ github, context, core }, {
+              label: "presage-updates",
+              title: `presage: ${commits.length} new commits${signal ? " (libsignal changed)" : ""}`,
+              body,
+              notify: signal || important.length > 0,
+            });

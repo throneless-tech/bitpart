@@ -23,9 +23,14 @@ use http::HeaderValue;
 use serde_json::json;
 use similar::{ChangeTag, TextDiff};
 use std::io;
-use std::{fs, marker::Unpin, path::PathBuf};
+use std::sync::Arc;
+use std::{
+    fs,
+    marker::Unpin,
+    path::{Path, PathBuf},
+};
 use tokio_tungstenite::{
-    connect_async,
+    Connector, connect_async_tls_with_config,
     tungstenite::client::IntoClientRequest,
     tungstenite::protocol::{CloseFrame, Message, frame::coding::CloseCode},
 };
@@ -41,9 +46,21 @@ struct Cli {
     #[arg(short, long)]
     auth: String,
 
-    /// IP address and port to connect to
+    /// Address to connect to: host:port, or a ws:// or wss:// URL
     #[arg(short, long)]
     connect: String,
+
+    /// PEM CA certificates to trust for wss:// instead of the public roots
+    #[arg(long, env = "BITPART_CA_CERT")]
+    ca_cert: Option<PathBuf>,
+
+    /// PEM client certificate for servers that require one (needs --client-key)
+    #[arg(long, env = "BITPART_CLIENT_CERT", requires = "client_key")]
+    client_cert: Option<PathBuf>,
+
+    /// PEM private key for --client-cert
+    #[arg(long, env = "BITPART_CLIENT_KEY", requires = "client_cert")]
+    client_key: Option<PathBuf>,
 
     /// Verbosity
     #[command(flatten)]
@@ -240,6 +257,34 @@ where
         .context("Failed to send close message.")
 }
 
+fn socket_url(connect: &str) -> Result<Url> {
+    let mut url = if connect.contains("://") {
+        Url::parse(connect)?
+    } else {
+        Url::parse(&format!("ws://{connect}"))?
+    };
+    if !matches!(url.scheme(), "ws" | "wss") {
+        bail!("--connect must be host:port or a ws:// or wss:// URL");
+    }
+    if url.path().is_empty() || url.path() == "/" {
+        url.set_path("/ws");
+    }
+    Ok(url)
+}
+
+fn tls_client_config(
+    ca_cert: Option<&Path>,
+    identity: Option<(&Path, &Path)>,
+) -> Result<rustls::ClientConfig> {
+    let roots = match ca_cert {
+        Some(path) => bitpart_common::tls::load_roots(path)?,
+        None => rustls::RootCertStore {
+            roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
+        },
+    };
+    Ok(bitpart_common::tls::client_config(roots, identity)?)
+}
+
 #[tokio::main]
 async fn main() -> Result<()> {
     let mut args = Cli::parse();
@@ -258,12 +303,19 @@ async fn main() -> Result<()> {
     let connect = args.connect;
     let auth = args.auth;
 
-    let url = Url::parse(&format!("ws://{}/ws", connect)).unwrap();
+    let url = socket_url(&connect)?;
+    let connector = match url.scheme() {
+        "wss" => Some(Connector::Rustls(Arc::new(tls_client_config(
+            args.ca_cert.as_deref(),
+            args.client_cert.as_deref().zip(args.client_key.as_deref()),
+        )?))),
+        _ => None,
+    };
     let mut request = url.into_client_request().unwrap();
     let headers = request.headers_mut();
     let auth_value = HeaderValue::from_str(&auth).unwrap();
     headers.insert("Authorization", auth_value);
-    let ws_stream = match connect_async(request).await {
+    let ws_stream = match connect_async_tls_with_config(request, None, false, connector).await {
         Ok((stream, response)) => {
             debug!("Handshake for client has been completed");
             // This will be the HTTP response, same as with server this is the last moment we

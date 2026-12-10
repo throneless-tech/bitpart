@@ -41,6 +41,20 @@ Or run it as follows:
 
 Bitpart can also read configuration parameters from environment variables corresponding to its command-line parameters. For example, you could specify the encryption key via defining the environment variable `BITPART_KEY`.
 
+### TLS
+
+To serve the websocket API over TLS, give Bitpart a PEM certificate chain and private key. To also require clients to present a certificate (mutual TLS), give it the CA certificates that client certificates must be signed by:
+
+```
+  bitpart --bind 0.0.0.0:3000 --tls-cert server.pem --tls-key server-key.pem --tls-client-ca client-ca.pem ...
+```
+
+These can also be set with `BITPART_TLS_CERT`, `BITPART_TLS_KEY` and `BITPART_TLS_CLIENT_CA`, or `tls_cert`, `tls_key` and `tls_client_ca` in the config file. Without them Bitpart serves plain websockets. TLS can't be used when binding to a Unix socket.
+
+Bitpart checks the files for changes every minute and on `SIGHUP`, and switches to the new certificates without a restart. If the new files can't be loaded, it logs an error and keeps using the old ones.
+
+The client connects over TLS when given a `wss://` URL, e.g. `--connect wss://bitpart.example.org:3000`. Use `--ca-cert` (or `BITPART_CA_CERT`) to trust a private CA, and `--client-cert` and `--client-key` (or `BITPART_CLIENT_CERT` and `BITPART_CLIENT_KEY`) for mutual TLS.
+
 ### Container
 
 Bitpart is available in a Docker-compatible container. For example, to run Bitpart on port 3000 and mounting a database from the current directory:

@@ -10,3 +10,10 @@ updates:
           - "*"
     commit-message:
       prefix: "build(ci)"
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: daily
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: "build(deps)"
